@@ -1,0 +1,44 @@
+name: Build Glass for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm install
+      - run: npx tauri build
+      # Installer (Glass_<version>_x64-setup.exe) plus the raw exe
+      # (glass.exe, lowercase, from the Cargo package name).
+      # Wildcards on purpose so the artifact is never empty.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glass-windows
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/*.exe
+      # On a version tag (v1.0.9 etc.) also publish a GitHub Release
+      # with the installer attached, so other PCs just download it
+      # from the Releases page. Manual runs skip this step.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: src-tauri/target/release/bundle/nsis/*.exe
+          generate_release_notes: true
