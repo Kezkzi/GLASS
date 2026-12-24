@@ -22,74 +22,18 @@ Real acrylic blur behind the window on Windows 10 (1809 or newer).
   focused (click the sidebar or address bar first); inside a website the
   site gets the keys.
 
-## Honest limits
+## limits
 
 - No Chrome extensions, so no uBlock Origin yet.
 - No Google sync and no Chrome passwords. Logins are saved by WebView2
   like in Edge, per site.
 - Netflix / Spotify DRM in WebView2 is hit or miss.
-- Keep Zen or Chrome as backup for banking and extensions.
-
-## Build it on your PC (double-click way)
-
-1. Install Rust: https://rustup.rs (run rustup-init.exe, Enter for defaults)
-2. Install Node LTS: https://nodejs.org
-3. Install Visual Studio Build Tools:
-   https://visualstudio.microsoft.com/visual-cpp-build-tools/
-   In the installer tick **Desktop development with C++**.
-4. Restart the PC.
-5. Unzip this folder somewhere simple, for example `C:\Glass`
-6. Double-click **BUILD.bat**. First build takes 5 to 15 minutes.
-7. When it finishes, a folder opens with the installer `.exe`.
-   A ready-to-run `Glass.exe` is also in `src-tauri\target\release\`.
-
-Just want to try it without installing? Double-click **RUN_DEV.bat**
-after steps 1 to 4. It runs Glass directly, slower to start.
+- Keep Edge or Chrome as backup for banking and extensions.
 
 ## Install on another PC via GitHub
 
-GitHub builds Glass for you in the cloud, so the other PC needs no
-Rust, no Node, no Visual Studio Build Tools. You do this once, then
-every new version is just a download.
+Glass is build by GitHub so just download the .EXE
 
-**One-time setup (on your main PC):**
-
-1. Make a free account at https://github.com if you do not have one.
-2. Click **New repository**, name it `glass-browser`, set it to
-   **Private** (fine, Actions still works), create it. Do not add a
-   README, .gitignore or licence on GitHub, this project has its own.
-3. Upload the project files. Easiest without Git:
-   - Unzip `glass-browser.zip`, open the folder.
-   - IMPORTANT: the `.github` folder must be uploaded too, it holds
-     the build instructions. Windows Explorer hides folders starting
-     with a dot: in Explorer go to **View**, tick **Hidden items**,
-     then you will see `.github`, `.gitignore`, `.gitattributes`.
-   - On your empty repo page click **uploading an existing file**,
-     drag ALL contents of the folder in (including `.github`),
-     wait for the upload, click **Commit changes**.
-   - Alternative: install GitHub Desktop (https://desktop.github.com),
-     clone the repo, copy the files into the cloned folder, commit,
-     push. Better if you update Glass often.
-4. Open the **Actions** tab in your repo. If GitHub asks, click
-   **I understand my workflows, enable them**.
-5. Click **Build Glass for Windows** on the left, then
-   **Run workflow**, then the green **Run workflow** button.
-6. Wait about 10 minutes (first build compiles all the Rust).
-   Green tick means done. Click the finished run, scroll down to
-   **Artifacts**, download **glass-windows**. That is a zip with the
-   installer `Glass_<version>_x64-setup.exe` inside.
-
-**On the other PC:**
-
-7. Copy the installer over (USB stick, cloud, or download it from
-   GitHub there) and double-click it. No build tools needed.
-8. Windows SmartScreen will warn because Glass is unsigned (normal
-   for homemade apps): click **More info**, then **Run anyway**.
-9. The only thing Glass needs is the Microsoft WebView2 runtime.
-   It is preinstalled on almost every Windows 10/11 PC, and the
-   installer downloads it automatically if it is missing. Manual
-   download if ever needed:
-   https://developer.microsoft.com/en-us/microsoft-edge/webview2/
 
 **Updating later:** upload the new files to the repo (or push with
 GitHub Desktop), run the workflow again, download the new artifact,
