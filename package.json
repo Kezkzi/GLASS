@@ -1,0 +1,13 @@
+{
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  },
+  "name": "glass-browser",
+  "private": true,
+  "scripts": {
+    "build": "tauri build",
+    "dev": "tauri dev",
+    "tauri": "tauri"
+  },
+  "version": "1.0.9"
+}
