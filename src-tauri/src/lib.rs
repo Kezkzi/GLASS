@@ -215,6 +215,159 @@ fn emit_internal_newtab(app: &tauri::AppHandle, id: &str, url: &url::Url) {
     );
 }
 
+/* ---------- page hotkeys (v1.0.10) ----------
+   Ctrl+T/W/L/R/D, Ctrl+Tab, Ctrl+Shift+Tab and Ctrl+1..9 must work
+   while the page (child webview) has keyboard focus, like Chrome.
+   Before this they only worked when the Glass UI itself was focused,
+   because the keydown went to the website.
+
+   Mechanism: WebView2's ICoreWebView2Controller AcceleratorKeyPressed
+   event, registered per tab webview via with_webview. Microsoft
+   documents that this fires before browser-feature handling and
+   before the key reaches web content, and that SetHandled(true)
+   stops both. That makes it strictly more reliable than the
+   alternatives:
+   - an initialization_script keydown listener (page JS can stop it
+     in an earlier capture listener, it must be re-injected per frame
+     and origin, and any page could postMessage spoofed hotkeys), and
+   - a Windows low-level keyboard hook (global, needs foreground
+     checks, easy to break other apps and IME).
+   Nothing is injected into pages and page JS cannot trigger this:
+   the only input is the physical key, checked against the exact
+   whitelist in hotkey_action() below. The result is one fixed
+   identifier string emitted to the main UI webview only; the
+   frontend re-checks it against its own whitelist and runs the same
+   functions as the UI keydown handler. One press, one action: the
+   native handler exists only on tab webviews and the UI handler only
+   fires when the UI webview has focus, so they can never both run.
+   Extension panel tabs are ordinary tab webviews, so they are
+   included. Ctrl+letter still fires while typing in page inputs
+   (Chrome behaviour); AltGr (Ctrl+Alt on German layouts), Alt and
+   the Windows key are all excluded, so composed characters and IME
+   input are untouched. Other combos (Ctrl+F find, Ctrl+P print,
+   Ctrl+Shift+T, F5, zoom) are left to WebView2/the page. */
+
+/* Exact whitelist. vk is the Win32 virtual-key code. Returns the
+   fixed action identifier sent to the UI, or None to let the key
+   through untouched. Shift is only allowed for Ctrl+Shift+Tab, so
+   Ctrl+Shift+T/W/L/R/D/1..9 do not trigger the plain actions. */
+fn hotkey_action(vk: u32, ctrl: bool, shift: bool, alt: bool, win: bool) -> Option<&'static str> {
+    if !ctrl || alt || win {
+        return None;
+    }
+    const VK_TAB: u32 = 0x09;
+    if vk == VK_TAB {
+        return Some(if shift { "prev-tab" } else { "next-tab" });
+    }
+    if shift {
+        return None;
+    }
+    match vk {
+        0x54 => Some("new-tab"),       // T
+        0x57 => Some("close-tab"),     // W
+        0x4C => Some("focus-address"), // L
+        0x52 => Some("reload"),        // R
+        0x44 => Some("bookmark"),      // D
+        0x31 | 0x61 => Some("tab-1"),  // 1 / numpad 1
+        0x32 | 0x62 => Some("tab-2"),
+        0x33 | 0x63 => Some("tab-3"),
+        0x34 | 0x64 => Some("tab-4"),
+        0x35 | 0x65 => Some("tab-5"),
+        0x36 | 0x66 => Some("tab-6"),
+        0x37 | 0x67 => Some("tab-7"),
+        0x38 | 0x68 => Some("tab-8"),
+        0x39 | 0x69 => Some("tab-9"), // 9 = last tab, Chrome style
+        _ => None,
+    }
+}
+
+#[cfg(windows)]
+#[link(name = "user32")]
+extern "system" {
+    fn GetKeyState(n_virt_key: i32) -> i16;
+}
+
+#[cfg(windows)]
+fn key_is_down(vk: i32) -> bool {
+    // GetKeyState reports the state for the calling thread's message
+    // queue; the AcceleratorKeyPressed handler runs synchronously on
+    // the UI thread, which is exactly the queue these keys belong to.
+    unsafe { GetKeyState(vk) < 0 }
+}
+
+#[cfg(windows)]
+fn install_page_hotkeys(app: &tauri::AppHandle, webview: &tauri::webview::Webview) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
+        COREWEBVIEW2_PHYSICAL_KEY_STATUS,
+    };
+    use webview2_com::AcceleratorKeyPressedEventHandler;
+
+    let emit_app = app.clone();
+    // with_webview runs the closure on the main thread with the
+    // platform handle; on Windows controller() is the WebView2
+    // ICoreWebView2Controller (webview2-com 0.39, matching Tauri 2.13).
+    let _ = webview.with_webview(move |platform| {
+        let controller = platform.controller();
+        let handler = AcceleratorKeyPressedEventHandler::create(Box::new(
+            move |_sender, args| {
+                let Some(args) = args else { return Ok(()) };
+                let mut kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
+                let mut vk: u32 = 0;
+                let mut status = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
+                unsafe {
+                    if args.KeyEventKind(&mut kind).is_err()
+                        || args.VirtualKey(&mut vk).is_err()
+                    {
+                        return Ok(());
+                    }
+                    let _ = args.PhysicalKeyStatus(&mut status);
+                }
+                if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                    && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+                {
+                    return Ok(()); // key-up etc: never ours to handle
+                }
+                let action = hotkey_action(
+                    vk,
+                    key_is_down(0x11),                  // VK_CONTROL
+                    key_is_down(0x10),                  // VK_SHIFT
+                    key_is_down(0x12),                  // VK_MENU (Alt/AltGr)
+                    key_is_down(0x5B) || key_is_down(0x5C), // VK_LWIN/RWIN
+                );
+                let Some(action) = action else { return Ok(()) };
+                // Mark handled first: while this handler runs the
+                // browser process is blocked waiting for the decision,
+                // and Handled(true) stops WebView2's own shortcut and
+                // keeps the key away from the page, like Chrome.
+                unsafe {
+                    let _ = args.SetHandled(true);
+                }
+                // Auto-repeat: holding Ctrl+Tab/W/T/R/1..9 repeats like
+                // Chrome, but a repeated Ctrl+D must not toggle the
+                // bookmark back off. WasKeyDown marks repeat presses.
+                if action == "bookmark" && status.WasKeyDown.as_bool() {
+                    return Ok(());
+                }
+                let _ = emit_app.emit_to("main", "glass-hotkey", action);
+                Ok(())
+            },
+        ));
+        let mut token: i64 = 0;
+        unsafe {
+            // WebView2 keeps its own reference to the handler; the
+            // registration lives as long as the tab webview does.
+            let _ = controller.add_AcceleratorKeyPressed(&handler, &mut token);
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn install_page_hotkeys(_app: &tauri::AppHandle, _webview: &tauri::webview::Webview) {
+    // Glass targets Windows/WebView2; other platforms keep the UI
+    // keydown handler only.
+}
+
 #[tauri::command]
 async fn create_tab(
     app: tauri::AppHandle,
@@ -269,7 +422,18 @@ async fn create_tab(
     // Enabled extensions live unpacked in <app data>/extensions/<id>.
     let ext_dir = extensions_dir(&app);
     let mut builder = WebviewBuilder::new(&label, WebviewUrl::External(parsed))
-        .browser_extensions_enabled(true);
+        .browser_extensions_enabled(true)
+        // Folder/file drops onto websites (v1.0.10): Tauri's drag-drop
+        // handler replaces WebView2's own drop target and turns OS file
+        // drops into Tauri path events, so the page never sees HTML5
+        // dragover/drop and folder entries (webkitGetAsEntry) are lost:
+        // dragging a folder onto GitHub's upload area did nothing.
+        // Disabling it (plus dragDropEnabled: false on the main window
+        // in tauri.conf.json) hands drops back to Chromium, exactly
+        // like Chrome. Glass's own bookmark/tab/tile dragging uses
+        // pointer events in the UI webview and is unaffected, and
+        // downloads use on_download below, also unaffected.
+        .disable_drag_drop_handler();
     if dir_has_extensions(&ext_dir) {
         builder = builder.extensions_path(&ext_dir);
     }
@@ -455,13 +619,14 @@ async fn create_tab(
             true
         });
 
-    window
+    let webview = window
         .add_child(
             builder,
             LogicalPosition::new(x, y),
             LogicalSize::new(width.max(50.0), height.max(50.0)),
         )
         .map_err(|e| e.to_string())?;
+    install_page_hotkeys(&app, &webview);
     Ok(())
 }
 

@@ -183,7 +183,21 @@ body.acrylic-on #home { background: rgba(10,10,10,.55); }
   display: flex; flex-direction: column; align-items: center;
 }
 .tile:hover { background: var(--panel3); border-color: var(--border); }
+.tile { position: relative; touch-action: none; }
 .tile div { margin-top: 9px; font-size: 13px; color: #eee; }
+.tile .tile-label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* v1.0.10 add-shortcut tile: dashed flat outline, monochrome. */
+.tile-add { border-style: dashed; border-color: var(--border); background: transparent; }
+.tile-add:hover { background: var(--panel); border-color: #555; }
+.tile .tile-plus {
+  width: 52px; height: 52px; margin-top: 0; border-radius: 15px;
+  display: grid; place-items: center;
+  border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.06);
+  font-size: 26px; line-height: 1; color: #fff;
+}
+/* Shortcut drag insertion line, same flat white/site line as tabs. */
+.tile.drop-before::before { top: 4px; bottom: 4px; left: -8px; width: 2.5px; }
+.tile.drop-after::after { top: 4px; bottom: 4px; right: -8px; width: 2.5px; }
 #recent-wrap { width: min(640px, 90%); margin-top: 36px; }
 .recent-item { display: flex; gap: 9px; align-items: center; padding: 6px 10px; border-radius: 11px; cursor: pointer; font-size: 13.5px; }
 .recent-item:hover { background: var(--hover); }

@@ -1,6 +1,6 @@
 [package]
 name = "glass"
-version = "1.0.9"
+version = "1.0.10"
 description = "Glass, a clean glassy browser built with Tauri"
 edition = "2021"
 
@@ -9,10 +9,14 @@ name = "glass_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "~2.8", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["unstable"] }
+# Pinned to the 2.13 minor: the page-hotkey code uses with_webview, and
+# Tauri's own docs warn that webview2-com may change in minor releases,
+# so Tauri and webview2-com must move together. Tauri 2.13 uses
+# webview2-com 0.39 (windows 0.62). Bump both together when updating.
+tauri = { version = "~2.13", features = ["unstable"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 url = "2"
@@ -20,3 +24,6 @@ url = "2"
 [target.'cfg(windows)'.dependencies]
 window-vibrancy = "0.6"
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+# Same version Tauri 2.13 itself depends on, so the ICoreWebView2Controller
+# handed out by with_webview is the exact type this code registers on.
+webview2-com = "0.39"

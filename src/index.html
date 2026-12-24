@@ -21,7 +21,7 @@
     <div id="tabs"></div>
     <div class="section">Bookmarks</div>
     <div id="bookmarks"></div>
-    <div id="sidebar-foot">Ctrl+T new &middot; Ctrl+W close<br />Ctrl+L address &middot; Ctrl+D bookmark<br />Right-click tabs &amp; bookmarks for more</div>
+    <div id="sidebar-foot">Ctrl+T new &middot; Ctrl+W close &middot; Ctrl+L address<br />Ctrl+D bookmark &middot; Ctrl+Tab switch tab<br />Ctrl+1 to 9 jump to tab (9 = last)<br />Right-click tabs, bookmarks &amp; home tiles for more</div>
   </aside>
   <main id="main">
     <div id="tabstrip" data-tauri-drag-region>
@@ -104,6 +104,11 @@
           <button id="set-bar" class="toggle" role="switch" aria-checked="true"><span></span></button>
         </div>
         <div class="setting-row">
+          <div><div class="setting-name">Home shortcuts</div>
+          <div class="setting-desc">The tiles on the home page are yours: right-click a tile to edit or remove it, use the + tile to add one, drag tiles to reorder. They are saved on this PC and survive updates.</div></div>
+          <button id="set-reset-shortcuts" class="data-btn">Reset home shortcuts</button>
+        </div>
+        <div class="setting-row">
           <div><div class="setting-name">Sidebar width</div>
           <div class="setting-desc"><span id="set-sidebar-val">260</span> px</div></div>
           <input id="set-sidebar" type="range" min="200" max="340" step="4" value="260" />
@@ -176,9 +181,10 @@
           <div class="setting-desc">Deletes all bookmarks and folders.</div></div>
           <button id="set-clear-bookmarks" class="danger-btn">Clear</button>
         </div>
-        <div class="settings-about">Glass v1.0.9 &middot; Tauri + Rust &middot; your browser, your rules</div>
+        <div class="settings-about">Glass v1.0.10 &middot; Tauri + Rust &middot; your browser, your rules</div>
         <div class="settings-section changelog-head">Changelog</div>
         <div class="changelog" aria-label="Glass changelog">
+          <div class="changelog-row"><span class="changelog-ver">v1.0.10</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Custom home shortcuts (edit, add, remove, drag), hotkeys work inside websites (Ctrl+T/W/L/R/D, Ctrl+Tab, Ctrl+1 to 9), folder drag-and-drop onto websites fixed.</span></div>
           <div class="changelog-row"><span class="changelog-ver">v1.0.9</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">GitHub builds: install on other PCs without Rust/Node, release on version tag.</span></div>
           <div class="changelog-row"><span class="changelog-ver">v1.0.8</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Session restore: tabs reopen after closing Glass or restarting the PC.</span></div>
           <div class="changelog-row"><span class="changelog-ver">v1.0.7</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Download folder fix: manual path input, picker hardening.</span></div>

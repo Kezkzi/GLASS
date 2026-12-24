@@ -16,7 +16,8 @@
         "title": "Glass",
         "transparent": true,
         "width": 1400,
-        "browserExtensionsEnabled": true
+        "browserExtensionsEnabled": true,
+        "dragDropEnabled": false
       }
     ],
     "withGlobalTauri": true
@@ -39,5 +40,5 @@
   },
   "identifier": "com.brian.glass",
   "productName": "Glass",
-  "version": "1.0.9"
+  "version": "1.0.10"
 }

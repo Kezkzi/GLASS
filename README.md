@@ -14,26 +14,85 @@ Real acrylic blur behind the window on Windows 10 (1809 or newer).
   new bookmark/folder, open all in tabs
 - Address bar: type a domain or search words (search goes to DuckDuckGo)
 - Back / forward / reload, bookmark star (Ctrl+D), bookmarks in the sidebar
-- Home page with search box, shortcut tiles and recent history
+- Home page with search box, customizable shortcut tiles and recent
+  history: right-click a tile to edit or remove it, the + tile adds
+  one, drag tiles to reorder, Settings can reset them to the defaults
 - History and bookmarks saved locally on your PC
 - Links that open a new window become new Glass tabs
 - Shortcuts: Ctrl+T new tab, Ctrl+W close, Ctrl+L address bar,
-  Ctrl+R reload, Ctrl+D bookmark. They work when the Glass UI itself is
-  focused (click the sidebar or address bar first); inside a website the
-  site gets the keys.
+  Ctrl+R reload, Ctrl+D bookmark, Ctrl+Tab / Ctrl+Shift+Tab switch tab,
+  Ctrl+1 to Ctrl+9 jump to a tab (9 = last tab). They work everywhere,
+  also while a website has keyboard focus, like Chrome. Other keys
+  (Ctrl+F find, Ctrl+P print, zoom, F5) still belong to the website.
 
-## limits
+## Honest limits
 
 - No Chrome extensions, so no uBlock Origin yet.
 - No Google sync and no Chrome passwords. Logins are saved by WebView2
   like in Edge, per site.
 - Netflix / Spotify DRM in WebView2 is hit or miss.
-- Keep Edge or Chrome as backup for banking and extensions.
+- Keep Zen or Chrome as backup for banking and extensions.
+
+## Build it on your PC (double-click way)
+
+1. Install Rust: https://rustup.rs (run rustup-init.exe, Enter for defaults)
+2. Install Node LTS: https://nodejs.org
+3. Install Visual Studio Build Tools:
+   https://visualstudio.microsoft.com/visual-cpp-build-tools/
+   In the installer tick **Desktop development with C++**.
+4. Restart the PC.
+5. Unzip this folder somewhere simple, for example `C:\Glass`
+6. Double-click **BUILD.bat**. First build takes 5 to 15 minutes.
+7. When it finishes, a folder opens with the installer `.exe`.
+   A ready-to-run `Glass.exe` is also in `src-tauri\target\release\`.
+
+Just want to try it without installing? Double-click **RUN_DEV.bat**
+after steps 1 to 4. It runs Glass directly, slower to start.
 
 ## Install on another PC via GitHub
 
-Glass is build by GitHub so just download the .EXE
+GitHub builds Glass for you in the cloud, so the other PC needs no
+Rust, no Node, no Visual Studio Build Tools. You do this once, then
+every new version is just a download.
 
+**One-time setup (on your main PC):**
+
+1. Make a free account at https://github.com if you do not have one.
+2. Click **New repository**, name it `glass-browser`, set it to
+   **Private** (fine, Actions still works), create it. Do not add a
+   README, .gitignore or licence on GitHub, this project has its own.
+3. Upload the project files. Easiest without Git:
+   - Unzip `glass-browser.zip`, open the folder.
+   - IMPORTANT: the `.github` folder must be uploaded too, it holds
+     the build instructions. Windows Explorer hides folders starting
+     with a dot: in Explorer go to **View**, tick **Hidden items**,
+     then you will see `.github`, `.gitignore`, `.gitattributes`.
+   - On your empty repo page click **uploading an existing file**,
+     drag ALL contents of the folder in (including `.github`),
+     wait for the upload, click **Commit changes**.
+   - Alternative: install GitHub Desktop (https://desktop.github.com),
+     clone the repo, copy the files into the cloned folder, commit,
+     push. Better if you update Glass often.
+4. Open the **Actions** tab in your repo. If GitHub asks, click
+   **I understand my workflows, enable them**.
+5. Click **Build Glass for Windows** on the left, then
+   **Run workflow**, then the green **Run workflow** button.
+6. Wait about 10 minutes (first build compiles all the Rust).
+   Green tick means done. Click the finished run, scroll down to
+   **Artifacts**, download **glass-windows**. That is a zip with the
+   installer `Glass_<version>_x64-setup.exe` inside.
+
+**On the other PC:**
+
+7. Copy the installer over (USB stick, cloud, or download it from
+   GitHub there) and double-click it. No build tools needed.
+8. Windows SmartScreen will warn because Glass is unsigned (normal
+   for homemade apps): click **More info**, then **Run anyway**.
+9. The only thing Glass needs is the Microsoft WebView2 runtime.
+   It is preinstalled on almost every Windows 10/11 PC, and the
+   installer downloads it automatically if it is missing. Manual
+   download if ever needed:
+   https://developer.microsoft.com/en-us/microsoft-edge/webview2/
 
 **Updating later:** upload the new files to the repo (or push with
 GitHub Desktop), run the workflow again, download the new artifact,
@@ -268,3 +327,52 @@ over, import them in Settings on the new PC.
   (installer plus glass.exe) so the artifact is never empty.
   Added .gitignore and .gitattributes (CRLF for .bat files).
   Full beginner steps in "Install on another PC via GitHub" above.
+
+## v1.0.10
+
+- Customizable home shortcuts. The six default tiles (YouTube,
+  TradingView, FOM, GitHub, Reddit, Muse) are now yours to change:
+  right-click a tile for Edit / Remove, the + tile at the end adds a
+  new one (name + address, https:// is added if you leave it out,
+  javascript:/data:/file: addresses are refused), drag tiles to
+  reorder them, max 24. Settings has "Reset home shortcuts" to get
+  the defaults back. Your tiles are saved on this PC and survive
+  updates, like bookmarks and settings.
+- Hotkeys work inside websites now. Ctrl+T, Ctrl+W, Ctrl+L, Ctrl+R,
+  Ctrl+D, Ctrl+Tab, Ctrl+Shift+Tab and Ctrl+1 to Ctrl+9 (9 = last
+  tab) work while the page has keyboard focus, including while
+  typing in a page input and in extension panel tabs, exactly like
+  Chrome. This uses WebView2's own accelerator-key event in Rust
+  with an exact whitelist, so no script is injected into pages and
+  a website cannot trigger Glass actions. Ctrl+F, Ctrl+P, F5, zoom
+  and everything else still go to the website. Holding Ctrl+D does
+  not toggle the bookmark on and off.
+- Folder drag-and-drop onto websites fixed. Dragging a folder onto
+  GitHub's upload area (or any site that accepts folder drops) was
+  ignored before, only single files worked. Cause: Tauri's native
+  drag-drop handler replaced WebView2's drop target and swallowed
+  the drop before the page could see it, losing the folder entry.
+  Glass now turns that handler off on the main window and on every
+  tab, so drops reach the website as normal HTML5 drag-and-drop,
+  folder contents included, like in Chrome. Glass's own bookmark,
+  tab and tile dragging and downloads are unaffected. Dropping a
+  file onto the Glass UI itself (sidebar, home page) does nothing,
+  on purpose, so it cannot break the UI. Honest note: this is the
+  documented Tauri/WebView2 behaviour, but it has not been tested
+  on a real Windows PC yet; if a folder drop still does nothing on
+  some site, that site's own drop handling is the next suspect.
+- Updating via GitHub (your repo: github.com/Kezkzi/GLASS):
+  1. Unzip the new glass-browser.zip.
+  2. Upload the CONTENTS of the folder to the repo, not the folder
+     itself. In Chrome: open the repo, Add file, Upload files, drag
+     everything in (turn on View > Hidden items in Explorer first so
+     .github, .gitignore and .gitattributes are included), then
+     Commit changes. Or with GitHub Desktop: copy the contents over
+     your cloned repo folder, commit, push. Either way the repo root
+     must contain src, src-tauri, .github and README.md directly.
+  3. On the repo page: Releases, Draft a new release, type the tag
+     v1.0.10, publish. The workflow builds Glass and attaches
+     Glass_1.0.10_x64-setup.exe to that release after a few minutes.
+  4. Download the installer from the release and run it over the old
+     Glass. Bookmarks, shortcuts, settings, session and passwords
+     on that PC survive.

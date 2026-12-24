@@ -16,14 +16,93 @@ const homeEl = $("home"), contentEl = $("content"), statusEl = $("status"), menu
    webview stole it. */
 let addressDirty = false;
 
-const SHORTCUTS = [
-  ["YouTube", "https://www.youtube.com"],
-  ["TradingView", "https://www.tradingview.com"],
-  ["FOM", "https://oc-digital.de"],
-  ["GitHub", "https://github.com"],
-  ["Reddit", "https://www.reddit.com"],
-  ["Muse", "https://muse.ai"],
+/* ---------- home shortcuts (v1.0.10, customizable) ----------
+   Stored in localStorage glass.shortcuts as [{name, url}], so they
+   survive updates (same storage as settings/bookmarks). Missing or
+   corrupt storage falls back to the defaults; an explicitly emptied
+   list stays empty. Right-click a tile to edit/remove, the + tile
+   adds, drag reorders, Settings can reset to the defaults. */
+/* PURE-SHORTCUTS-START (no DOM, unit-tested in node) */
+const SHORTCUT_MAX = 24;
+const DEFAULT_SHORTCUTS = [
+  { name: "YouTube", url: "https://www.youtube.com" },
+  { name: "TradingView", url: "https://www.tradingview.com" },
+  { name: "FOM", url: "https://oc-digital.de" },
+  { name: "GitHub", url: "https://github.com" },
+  { name: "Reddit", url: "https://www.reddit.com" },
+  { name: "Muse", url: "https://muse.ai" },
 ];
+/* Validate a user-typed shortcut address. Returns the URL string to
+   store, or null to reject. A missing scheme gets https:// (http://
+   for localhost); anything that is not http/https is rejected,
+   including javascript:, data: and file:, so a tile can never run
+   script or open local files. Credentials in the URL are rejected. */
+function normalizeShortcutUrl(raw) {
+  const text = String(raw || "").trim();
+  if (!text || text.length > 2048 || /\s/.test(text)) return null;
+  let candidate = text;
+  const scheme = candidate.match(/^([a-z][a-z0-9+.-]*):/i);
+  if (candidate.startsWith("//")) {
+    candidate = "https:" + candidate;
+  } else if (scheme && !/^\d+$/.test(candidate.slice(scheme[0].length).split(/[/?#]/)[0])) {
+    /* A real scheme. host:port (localhost:3000) is handled below. */
+    const name = scheme[1].toLowerCase();
+    if (name !== "http" && name !== "https") return null;
+    if (!/^https?:\/\//i.test(candidate)) return null;
+  } else {
+    const hostPart = candidate.split(/[/?#]/)[0].toLowerCase();
+    const local = hostPart === "localhost" || hostPart.startsWith("localhost:") ||
+      hostPart === "127.0.0.1" || hostPart.startsWith("127.0.0.1:");
+    candidate = (local ? "http://" : "https://") + candidate;
+  }
+  let parsed;
+  try { parsed = new URL(candidate); } catch { return null; }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  if (parsed.username || parsed.password) return null;
+  const host = parsed.hostname.toLowerCase();
+  if (!host || (host !== "localhost" && !host.includes("."))) return null;
+  return candidate;
+}
+function normalizeShortcut(entry) {
+  /* Accepts {name, url} and the old [name, url] pair shape. */
+  let name = "", url = "";
+  if (Array.isArray(entry)) { name = entry[0]; url = entry[1]; }
+  else if (entry && typeof entry === "object") { name = entry.name; url = entry.url; }
+  else return null;
+  const cleanUrl = normalizeShortcutUrl(url);
+  if (!cleanUrl) return null;
+  let cleanName = String(name || "").trim().slice(0, 48);
+  if (!cleanName) {
+    try { cleanName = new URL(cleanUrl).hostname.replace(/^www\./, ""); }
+    catch { cleanName = cleanUrl; }
+  }
+  return { name: cleanName, url: cleanUrl };
+}
+function deserializeShortcuts(raw) {
+  if (!Array.isArray(raw))
+    return DEFAULT_SHORTCUTS.map((s) => ({ name: s.name, url: s.url }));
+  return raw.map(normalizeShortcut).filter(Boolean).slice(0, SHORTCUT_MAX);
+}
+function serializeShortcuts(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(normalizeShortcut).filter(Boolean).slice(0, SHORTCUT_MAX);
+}
+/* Reorder: move the tile at fromIndex to before/after targetIndex.
+   Returns a new list; the input is not mutated. Invalid or no-op
+   moves return an unchanged copy. */
+function moveShortcut(list, fromIndex, targetIndex, after) {
+  const out = Array.isArray(list) ? list.slice() : [];
+  if (!Number.isInteger(fromIndex) || !Number.isInteger(targetIndex)) return out;
+  if (fromIndex < 0 || fromIndex >= out.length ||
+      targetIndex < 0 || targetIndex >= out.length ||
+      fromIndex === targetIndex) return out;
+  const [moved] = out.splice(fromIndex, 1);
+  let dest = targetIndex + (after ? 1 : 0);
+  if (fromIndex < dest) dest -= 1;
+  out.splice(Math.min(Math.max(dest, 0), out.length), 0, moved);
+  return out;
+}
+/* PURE-SHORTCUTS-END */
 
 /* ---------- settings (persisted, applied on startup) ---------- */
 const ACCENTS = {
@@ -1085,8 +1164,21 @@ function tabTargetAt(drag, e) {
                           : (e.clientY - r.top) / Math.max(r.height, 1);
   return { kind: "tab", el, tab: targetTab, pos: frac < 0.5 ? "before" : "after" };
 }
+function shortcutTargetAt(drag, e) {
+  const hit = document.elementFromPoint(e.clientX, e.clientY);
+  if (!hit || !hit.closest) return null;
+  const el = hit.closest("[data-shortcut-index]");
+  if (!el) return null;
+  const index = Number(el.dataset.shortcutIndex);
+  if (!Number.isInteger(index) || index === drag.index) return null;
+  const r = el.getBoundingClientRect();
+  const frac = (e.clientX - r.left) / Math.max(r.width, 1);
+  return { kind: "shortcut", el, index, pos: frac < 0.5 ? "before" : "after" };
+}
 function updatePointerDragTarget(drag, e) {
-  const target = drag.kind === "bookmark" ? bookmarkTargetAt(drag, e) : tabTargetAt(drag, e);
+  const target = drag.kind === "bookmark" ? bookmarkTargetAt(drag, e)
+    : drag.kind === "shortcut" ? shortcutTargetAt(drag, e)
+    : tabTargetAt(drag, e);
   drag.target = target;
   clearDropMarks();
   if (!target || target.kind === "invalid") {
@@ -1122,7 +1214,7 @@ function updatePointerDragTarget(drag, e) {
   } else if (target.kind === "container") {
     target.el.classList.add("drop-into");
     scheduleDragHover(drag, null, null);
-  } else if (target.kind === "tab") {
+  } else if (target.kind === "tab" || target.kind === "shortcut") {
     target.el.classList.add("drop-" + target.pos);
     scheduleDragHover(drag, null, null);
   }
@@ -1156,6 +1248,13 @@ function performPointerDrop(drag) {
       tabs.splice(to, 0, dragTab);
       renderTabs(); saveSessionNow();
       setStatus("Tab moved");
+    }
+  } else if (drag.kind === "shortcut" && target.kind === "shortcut") {
+    const next = moveShortcut(shortcuts, drag.index, target.index, target.pos === "after");
+    if (next.some((item, i) => item !== shortcuts[i])) {
+      shortcuts = next;
+      saveShortcuts(); renderTiles();
+      setStatus("Shortcut moved");
     }
   }
 }
@@ -1608,6 +1707,10 @@ async function wireEvents() {
     }
   });
   await listen("download-event", (e) => onDownloadEvent(e.payload));
+  /* Page-focused hotkeys from Rust (AcceleratorKeyPressed whitelist
+     in lib.rs). Payload is one fixed identifier string; executeHotkey
+     re-checks it against the same whitelist. */
+  await listen("glass-hotkey", (e) => executeHotkey(e.payload));
 }
 
 /* ---------- UI wiring ---------- */
@@ -1642,27 +1745,166 @@ if (appWindow) {
   $("topbar").addEventListener("dblclick", (e) => { if (e.target === $("topbar")) appWindow.toggleMaximize(); });
 }
 
+/* ---------- hotkeys (v1.0.10) ----------
+   One action table for both focus states. When the Glass UI has
+   focus, the keydown handler below runs it. When a page has focus,
+   Rust's WebView2 AcceleratorKeyPressed handler (lib.rs, exact
+   whitelist, page JS cannot trigger it) emits "glass-hotkey" with
+   one of these fixed identifiers and wireEvents() runs the same
+   table. The two paths cannot both fire for one press: focus is in
+   exactly one webview. Anything not in the table is ignored. */
+function cycleTab(direction) {
+  if (tabs.length < 2) return;
+  const idx = tabs.findIndex((t) => t.id === activeId);
+  const next = tabs[(idx + direction + tabs.length) % tabs.length];
+  if (next) activateTab(next.id);
+}
+function selectTabNumber(n) {
+  /* Ctrl+1..8 = that tab, Ctrl+9 = last tab, Chrome style. */
+  const tab = n === 9 ? tabs[tabs.length - 1] : tabs[n - 1];
+  if (tab) activateTab(tab.id);
+}
+function executeHotkey(action) {
+  switch (action) {
+    case "new-tab": newTab(""); break;
+    case "close-tab": if (activeId) closeTab(activeId); break;
+    case "focus-address":
+      hideMenu(); hideAutocomplete(); closeSettings(); closeDownloads();
+      addressEl.focus(); addressEl.select();
+      break;
+    case "reload": activeTabAction("reload"); break;
+    case "bookmark": toggleBookmark(); break;
+    case "next-tab": cycleTab(1); break;
+    case "prev-tab": cycleTab(-1); break;
+    case "tab-1": case "tab-2": case "tab-3": case "tab-4": case "tab-5":
+    case "tab-6": case "tab-7": case "tab-8": case "tab-9":
+      selectTabNumber(Number(action.slice(4)));
+      break;
+    default: break; // not whitelisted: ignore
+  }
+}
 document.addEventListener("keydown", (e) => {
-  if (!e.ctrlKey && !e.metaKey) return;
+  if (e.isComposing) return; // never break IME composition
+  if ((!e.ctrlKey && !e.metaKey) || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (k === "t") { e.preventDefault(); newTab(""); }
-  else if (k === "w") { e.preventDefault(); if (activeId) closeTab(activeId); }
-  else if (k === "l") { e.preventDefault(); addressEl.focus(); addressEl.select(); }
-  else if (k === "r") { e.preventDefault(); activeTabAction("reload"); }
-  else if (k === "d") { e.preventDefault(); toggleBookmark(); }
+  if (k === "tab") {
+    e.preventDefault();
+    executeHotkey(e.shiftKey ? "prev-tab" : "next-tab");
+    return;
+  }
+  if (e.shiftKey) return; // Ctrl+Shift+T etc. are not Glass hotkeys
+  if (/^[1-9]$/.test(k)) { e.preventDefault(); executeHotkey("tab-" + k); return; }
+  const action = { t: "new-tab", w: "close-tab", l: "focus-address",
+                   r: "reload", d: "bookmark" }[k];
+  if (!action) return;
+  e.preventDefault();
+  if (action === "bookmark" && e.repeat) return; // held Ctrl+D must not flap
+  executeHotkey(action);
 });
+
+/* File/folder drops onto the Glass UI itself do nothing (v1.0.10).
+   With Tauri's drag-drop handler off, an OS file dropped on the
+   sidebar/home would otherwise navigate this UI webview to the file
+   and break Glass. This guard is UI-only: tab pages are separate
+   webviews and get normal HTML5 drops (GitHub upload folders). */
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => e.preventDefault());
 
 /* Resize/drag: only schedule bounds, never show_tab/set_focus spam. */
 window.addEventListener("resize", scheduleBounds);
 
-/* Shortcut tiles */
-for (const [name, url] of SHORTCUTS) {
-  const tile = document.createElement("div"); tile.className = "tile";
-  const label = document.createElement("div"); label.textContent = name;
-  tile.append(iconChip(url, "large"), label);
-  tile.onclick = () => navigateActive(url);
-  $("tiles").appendChild(tile);
+/* ---------- home shortcut tiles (v1.0.10) ---------- */
+let shortcuts = deserializeShortcuts(load("glass.shortcuts", null));
+function saveShortcuts() { save("glass.shortcuts", serializeShortcuts(shortcuts)); }
+function renderTiles() {
+  const tilesEl = $("tiles");
+  tilesEl.innerHTML = "";
+  shortcuts.forEach((shortcut, index) => {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.title = shortcut.url + "\nRight-click to edit or remove, drag to reorder";
+    tile.dataset.shortcutIndex = String(index);
+    const label = document.createElement("div");
+    label.className = "tile-label";
+    label.textContent = shortcut.name;
+    /* Same favicon chain + brand colour grading as tabs/bookmarks. */
+    tile.append(iconChip(shortcut.url, "large"), label);
+    tile.onclick = () => navigateActive(shortcut.url);
+    tile.oncontextmenu = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      showMenu(e.clientX, e.clientY, [
+        { label: "Edit shortcut…", iconUrl: shortcut.url, action: () => editShortcut(index) },
+        { label: "Remove shortcut", danger: true, action: () => removeShortcut(index) },
+      ]);
+    };
+    /* Pointer drag to reorder, same engine as bookmarks/tabs: ghost
+       chip, insertion line, Esc cancels, the click after a drag is
+       swallowed so the tile does not open after dropping. */
+    attachPointerDrag(tile, {
+      kind: "shortcut",
+      id: String(index),
+      index,
+      title: shortcut.name,
+      url: shortcut.url,
+    });
+    tilesEl.appendChild(tile);
+  });
+  if (shortcuts.length < SHORTCUT_MAX) {
+    const add = document.createElement("div");
+    add.className = "tile tile-add";
+    add.title = "Add a shortcut";
+    const plus = document.createElement("div");
+    plus.className = "tile-plus";
+    plus.textContent = "+";
+    const label = document.createElement("div");
+    label.className = "tile-label";
+    label.textContent = "Add";
+    add.append(plus, label);
+    add.onclick = () => editShortcut(-1);
+    add.oncontextmenu = (e) => { e.preventDefault(); editShortcut(-1); };
+    tilesEl.appendChild(add);
+  }
 }
+async function editShortcut(index) {
+  const existing = index >= 0 ? shortcuts[index] : null;
+  if (!existing && shortcuts.length >= SHORTCUT_MAX) {
+    setStatus("Home is full (" + SHORTCUT_MAX + " shortcuts). Remove one first.");
+    return;
+  }
+  let name = existing ? existing.name : "";
+  let url = existing ? existing.url : "";
+  let invalid = false;
+  for (;;) {
+    const r = await askModal(
+      (existing ? "Edit shortcut" : "Add shortcut") +
+        (invalid ? " (that address is not valid)" : ""),
+      "Name", name, "URL", url);
+    if (!r) return; // cancelled
+    name = r.value; url = r.extra;
+    const cleanUrl = normalizeShortcutUrl(url);
+    if (!cleanUrl) {
+      invalid = true;
+      setStatus("Shortcut not saved: enter a web address like youtube.com " +
+        "(javascript:, data: and file: addresses are not allowed).");
+      continue; // reopen with the typed values so nothing is lost
+    }
+    const entry = normalizeShortcut({ name, url: cleanUrl });
+    if (existing) shortcuts[index] = entry;
+    else shortcuts.push(entry);
+    saveShortcuts(); renderTiles();
+    setStatus((existing ? "Shortcut updated: " : "Shortcut added: ") + entry.name);
+    return;
+  }
+}
+function removeShortcut(index) {
+  const removed = shortcuts[index];
+  if (!removed) return;
+  shortcuts.splice(index, 1);
+  saveShortcuts(); renderTiles();
+  setStatus("Shortcut removed: " + removed.name +
+    " (Settings can reset home shortcuts to the defaults)");
+}
+renderTiles();
 
 /* ---------- settings page (logo click) ---------- */
 contentEl.appendChild($("settings")); // overlay inside content area
@@ -1735,6 +1977,11 @@ async function confirmAction(title, text) {
   const r = await askModal(title, text + " Type DELETE to confirm:", "");
   return !!r && r.value.toUpperCase() === "DELETE";
 }
+$("set-reset-shortcuts").onclick = () => {
+  shortcuts = deserializeShortcuts(null); // the six defaults
+  saveShortcuts(); renderTiles();
+  setStatus("Home shortcuts reset to the defaults");
+};
 $("set-clear-history").onclick = async () => {
   if (!(await confirmAction("Clear history", "All history and visit counts will be deleted."))) return;
   history = []; save("glass.history", history); renderRecent(); setStatus("History cleared");
@@ -1779,6 +2026,7 @@ function suggestionsFor(query) {
   for (const h of history) add(h.title, h.url, Math.min(h.count || 1, 50) * 4, "history");
   for (const b of flattenBookmarks()) add(b.title, b.url, 60, "bookmark");
   for (const [name, url] of BUILTIN_SITES) add(name, url, 30, "site");
+  for (const s of shortcuts) add(s.name, s.url, 35, "shortcut");
   return [...byUrl.values()].sort((a, b) => b.score - a.score).slice(0, 7);
 }
 
