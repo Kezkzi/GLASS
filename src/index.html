@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Glass</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div id="brand" data-tauri-drag-region>
+      <button class="logo" id="logo-btn" title="Settings">
+        <svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="15" fill="#0a0a0a"/><path d="M45.5 21.5A15.5 15.5 0 1 0 47 32H33" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/></svg>
+      </button>
+      <div class="brand-spacer" data-tauri-drag-region></div>
+      <button id="collapse" title="Hide sidebar">&#8249;</button>
+    </div>
+    <button id="new-tab">+ New Tab</button>
+    <div class="section">Tabs</div>
+    <div id="tabs"></div>
+    <div class="section">Bookmarks</div>
+    <div id="bookmarks"></div>
+    <div id="sidebar-foot">Ctrl+T new &middot; Ctrl+W close<br />Ctrl+L address &middot; Ctrl+D bookmark<br />Right-click tabs &amp; bookmarks for more</div>
+  </aside>
+  <main id="main">
+    <div id="tabstrip" data-tauri-drag-region>
+      <button class="logo" id="logo-btn-top" title="Settings">
+        <svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="15" fill="#0a0a0a"/><path d="M45.5 21.5A15.5 15.5 0 1 0 47 32H33" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/></svg>
+      </button>
+      <div id="top-tabs"></div>
+      <button id="new-tab-top" title="New tab (Ctrl+T)">+</button>
+      <div class="tabstrip-spacer" data-tauri-drag-region></div>
+    </div>
+    <div id="topbar" data-tauri-drag-region>
+      <button id="expand" title="Show sidebar" class="hidden">&#8250;</button>
+      <button id="back" title="Back">&#8592;</button>
+      <button id="forward" title="Forward">&#8594;</button>
+      <button id="reload" title="Reload">&#8635;</button>
+      <div id="address-wrap" class="ac-wrap">
+        <input id="address-ghost" class="ac-ghost" type="text" tabindex="-1" aria-hidden="true" readonly />
+        <input id="address" type="text" placeholder="Search or enter address" spellcheck="false" autocomplete="off" />
+        <div id="autocomplete" class="ac-box hidden"></div>
+      </div>
+      <button id="star" title="Bookmark this page (Ctrl+D)">&#9734;</button>
+      <button id="ext-btn" title="Extensions: open an extension panel"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 3h4v2.2a2.8 2.8 0 1 0 5.6 0H21v4.8h-2.2a2.8 2.8 0 1 0 0 5.6H21V21h-4.8v-2.2a2.8 2.8 0 1 0-5.6 0V21H3v-4.8h2.2a2.8 2.8 0 1 0 0-5.6H3V3h4.8v2.2a2.8 2.8 0 1 0 5.6 0z" transform="translate(-1.2 0) scale(.95)"/></svg></button>
+      <button id="fill-login" title="Fill saved login on this page"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3M13.5 9.5l2.5 2.5"/></svg></button>
+      <button id="dl-btn" title="Downloads"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.5 10.5 12 15l4.5-4.5M4 19h16"/></svg><span id="dl-badge" class="hidden"></span></button>
+      <div class="win-controls">
+        <button id="win-min" title="Minimize">&#8211;</button>
+        <button id="win-max" title="Maximize">&#9634;</button>
+        <button id="win-close" title="Close">&#10005;</button>
+      </div>
+    </div>
+    <div id="bookmarks-bar" title="Bookmarks bar (right-click for folders)"></div>
+    <div id="content">
+      <div id="home">
+        <h1>Glass</h1>
+        <p class="tagline">Clean. Fast. Yours.</p>
+        <div id="home-search-wrap" class="ac-wrap">
+          <input id="home-ghost" class="ac-ghost" type="text" tabindex="-1" aria-hidden="true" readonly />
+          <input id="home-search" type="text" placeholder="Search the web or type an address" spellcheck="false" autocomplete="off" />
+          <div id="home-autocomplete" class="ac-box hidden"></div>
+        </div>
+        <div id="tiles"></div>
+        <div id="recent-wrap">
+          <div class="section">Recent</div>
+          <div id="recent"></div>
+        </div>
+      </div>
+    </div>
+
+      <div id="settings" class="hidden">
+        <div class="settings-head">
+          <h2>Settings</h2>
+          <button id="settings-close" title="Close settings">&#10005;</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Acrylic glass blur</div>
+          <div class="setting-desc">See-through blur behind the window. Looks great, but makes dragging laggy on Windows 10. Off = smooth dragging.</div></div>
+          <button id="set-acrylic" class="toggle" role="switch" aria-checked="false"><span></span></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Website colour matching</div>
+          <div class="setting-desc">The whole browser takes a subtle wash of the website's own colour, strongest on the open tab. Dark websites stay dark.</div></div>
+          <button id="set-tabcolor" class="toggle" role="switch" aria-checked="true"><span></span></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Tabs position</div>
+          <div class="setting-desc">Left sidebar, or an aesthetic tab strip on top. The website colour gradient follows either way. Switches live, no restart.</div></div>
+          <select id="set-tabs-position">
+            <option value="left">Left</option>
+            <option value="top">Top</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Restore tabs on startup</div>
+          <div class="setting-desc">Reopen the tabs you had open when Glass closed, also after a PC restart. The tab you were on loads first, the rest reload in the background. Turning this off clears the saved session.</div></div>
+          <button id="set-restore-tabs" class="toggle" role="switch" aria-checked="true"><span></span></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Bookmarks bar</div>
+          <div class="setting-desc">Show the compact bookmarks bar under the address bar.</div></div>
+          <button id="set-bar" class="toggle" role="switch" aria-checked="true"><span></span></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Sidebar width</div>
+          <div class="setting-desc"><span id="set-sidebar-val">260</span> px</div></div>
+          <input id="set-sidebar" type="range" min="200" max="340" step="4" value="260" />
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Search engine</div>
+          <div class="setting-desc">Used when the address bar text is not a website.</div></div>
+          <select id="set-engine">
+            <option value="duckduckgo">DuckDuckGo</option>
+            <option value="google">Google</option>
+            <option value="bing">Bing</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Accent colour</div>
+          <div class="setting-desc">Monochrome black and white is the default. Colour presets only change the logo and highlights.</div></div>
+          <div id="set-accent"></div>
+        </div>
+
+        <div class="settings-section">Data: Chrome import &amp; export</div>
+        <div class="setting-row">
+          <div><div class="setting-name">Bookmarks</div>
+          <div class="setting-desc">Import from Chrome: in Chrome open chrome://bookmarks, three-dot menu, Export bookmarks. Or pick Chrome's profile file named Bookmarks (JSON). Export saves a file Chrome can import, into your Downloads folder.</div>
+          <div class="setting-status" id="bm-status"></div></div>
+          <div class="btn-col">
+            <button id="data-import-bookmarks" class="data-btn">Import bookmarks</button>
+            <button id="data-export-bookmarks" class="data-btn">Export bookmarks</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Passwords</div>
+          <div class="setting-desc">In Chrome: Google Password Manager, Settings, Export passwords, save the CSV, then import it here. Saved passwords are encrypted with Windows DPAPI for your user account, never stored as plain text. <span id="pw-count"></span></div>
+          <div class="setting-status" id="pw-status"></div></div>
+          <div class="btn-col">
+            <button id="data-import-passwords" class="data-btn">Import passwords</button>
+            <button id="data-export-passwords" class="data-btn">Export passwords</button>
+            <button id="data-fill-login" class="data-btn">Fill login on this page</button>
+          </div>
+        </div>
+        <div class="settings-section">Downloads</div>
+        <div class="setting-row">
+          <div><div class="setting-name">Download folder</div>
+          <div class="setting-desc">Downloads save to: <span id="downloads-path">…</span> Use the download icon top right to see recent downloads, open a file, or show it in its folder. The download badge only appears when something is actually downloading.</div>
+          <div class="setting-status" id="downloads-status"></div>
+          <input id="downloads-path-input" class="path-input" type="text" spellcheck="false" placeholder="Or paste a folder path, e.g. F:\Downloads" /></div>
+          <div class="btn-col">
+            <button id="data-change-downloads" class="data-btn">Change folder</button>
+            <button id="data-apply-downloads" class="data-btn">Apply path</button>
+            <button id="data-open-downloads" class="data-btn">Open folder</button>
+            <button id="data-reset-downloads" class="data-btn">Reset to Downloads</button>
+          </div>
+        </div>
+        <div class="settings-section">Extensions (experimental)</div>
+        <div class="setting-row">
+          <div><div class="setting-name">Chrome extensions in Glass</div>
+          <div class="setting-desc">Glass finds extensions installed in your Chrome profile. Turn one on and it is copied into Glass and loaded in new tabs, restart Glass if a tab does not pick it up. To open an extension's control panel, use the puzzle-piece icon top right next to the bookmark star: WebView2 has no extension toolbar, so Glass opens the panel (popup or side panel) as a normal tab instead. Muse controlling a tab this way is experimental: if the panel tab shows an error, screenshot it including the address bar and the status line at the bottom, they say exactly what was tried. If an extension redirects to Chrome's new tab page, which does not exist in Glass, the tab becomes the Glass home page and the status line explains it instead of showing an Edge error. Extensions that override the new tab page are ignored for that; Glass home is always used.</div>
+          <div class="setting-status" id="ext-status"></div>
+          <div id="ext-list"></div></div>
+          <button id="ext-rescan" class="data-btn">Rescan</button>
+        </div>
+        <input type="file" id="file-bookmarks" class="hidden" accept=".html,.htm,.json,Bookmarks" />
+        <input type="file" id="file-passwords" class="hidden" accept=".csv,text/csv" />
+        <div class="setting-row danger-row">
+          <div><div class="setting-name">Clear history</div>
+          <div class="setting-desc">Deletes saved history and visit counts used for autocomplete.</div></div>
+          <button id="set-clear-history" class="danger-btn">Clear</button>
+        </div>
+        <div class="setting-row danger-row">
+          <div><div class="setting-name">Clear bookmarks</div>
+          <div class="setting-desc">Deletes all bookmarks and folders.</div></div>
+          <button id="set-clear-bookmarks" class="danger-btn">Clear</button>
+        </div>
+        <div class="settings-about">Glass v1.0.9 &middot; Tauri + Rust &middot; your browser, your rules</div>
+        <div class="settings-section changelog-head">Changelog</div>
+        <div class="changelog" aria-label="Glass changelog">
+          <div class="changelog-row"><span class="changelog-ver">v1.0.9</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">GitHub builds: install on other PCs without Rust/Node, release on version tag.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.8</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Session restore: tabs reopen after closing Glass or restarting the PC.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.7</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Download folder fix: manual path input, picker hardening.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.6</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Download badge only on real downloads, download folder setting.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.5</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Download manager: icon, panel, open file or folder.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.4</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Changelog and credits in Settings.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.3</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Fixed-size tabs, close X stays in one place.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.2</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Favicon fallback chain and taskbar icon fix.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.1</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Pointer-based bookmark and tab dragging.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v1.0.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Bookmark drag and drop, Left/Top tabs option.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.9.1</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Chrome new-tab redirects land on Glass home.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.9.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Extension puzzle menu, panels open as tabs.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.8.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Chrome bookmark/password import and export, extensions.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.7.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Whole-browser website colour, address bar focus fix.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.6.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">URL select-all, active tab colour, new black/white icon.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.5.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Smooth dragging restored, Enter accepts autocomplete.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.4.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Black/white theme, icon colour grading, new-tab autocomplete.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.3.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Settings, address autocomplete, acrylic toggle.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.2.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">Tab and bookmark menus, compact bookmarks bar with folders.</span></div>
+          <div class="changelog-row"><span class="changelog-ver">v0.1.0</span><span class="changelog-date">24 Dec 2026</span><span class="changelog-text">First Glass: Tauri + WebView2, glass sidebar, tabs, bookmarks.</span></div>
+        </div>
+        <div class="credits">
+          <svg class="credits-icon" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="15" fill="#0a0a0a" stroke="#fff" stroke-width="2"/><path d="M32 47.5S17 38.6 17 27.9C17 22.6 20.9 19 25.4 19c2.7 0 5.2 1.4 6.6 3.6C33.4 20.4 35.9 19 38.6 19 43.1 19 47 22.6 47 27.9c0 10.7-15 19.6-15 19.6z" fill="#e5484d"/></svg>
+          <div class="credits-text"><div class="credits-main">Made by Goybee &lt;3</div><div class="credits-sub">for Brian</div></div>
+        </div>
+      </div>
+    <div id="overlay-dim" class="hidden">Page paused while a menu is open</div>
+    <div id="status"></div>
+  </main>
+</div>
+<div id="menu" class="hidden"></div>
+<div id="downloads-panel" class="hidden">
+  <div class="dl-head"><span>Downloads</span><button id="dl-clear" title="Clear download history (files stay)">Clear history</button></div>
+  <div id="dl-list"></div>
+  <div class="dl-foot" id="dl-foot">Files save to your download folder.</div>
+</div>
+<div id="modal" class="hidden">
+  <div class="modal-card">
+    <div id="modal-title"></div>
+    <label id="modal-label"></label>
+    <input id="modal-input" type="text" spellcheck="false" autocomplete="off" />
+    <label id="modal-label2" class="hidden"></label>
+    <input id="modal-input2" type="text" spellcheck="false" autocomplete="off" class="hidden" />
+    <div class="modal-buttons">
+      <button id="modal-cancel">Cancel</button>
+      <button id="modal-ok" class="primary">OK</button>
+    </div>
+  </div>
+</div>
+<script src="main.js"></script>
+</body>
+</html>

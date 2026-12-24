@@ -1,0 +1,488 @@
+/* Glass v0.7 theme: monochrome black / white / grey, primarily black,
+   plus a flat wash of the open website's colour when it has one.
+   The only colour in the UI is the soft tinted chip behind site favicons
+   (see .icon-chip and brandColor() in main.js). Paint must stay cheap:
+   flat colours only, no gradients, shadows or filters anywhere. v0.4
+   radial gradients on the body, home, settings and every icon chip
+   repainted over the acrylic window while dragging and brought the
+   Windows 10 drag lag back; v0.5 removes all of them. */
+:root {
+  --sidebar-w: 260px;
+  --accent1: #ffffff; --accent2: #8a8a8a;
+  --bg: #050505; --panel: #101010; --panel2: #161616; --panel3: #1c1c1c;
+  --border: #2b2b2b; --border-soft: #222222;
+  --text: #ffffff; --muted: #a3a3a3; --faint: #6f6f6f;
+  --hover: rgba(255,255,255,.08); --active: rgba(255,255,255,.15);
+  --site-rgb: 0 0 0; /* set from the open website's colour in main.js */
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: transparent; }
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background: #070707;
+}
+body.acrylic-on { background: rgba(8,8,8,.55); }
+::selection { background: #fff; color: #000; }
+#app { display: flex; height: 100vh; padding: 10px; gap: 10px; }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; background: var(--hover); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+button:hover { background: var(--active); }
+input, select { font: inherit; }
+:focus-visible { outline: 1px solid #fff; outline-offset: 1px; }
+
+/* Icon colour grading: soft brand tint behind the favicon only.
+   --tint is set per site in main.js (brand map + muted hash fallback). */
+.icon-chip {
+  --tint: #888888;
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 24px; height: 24px; border-radius: 7px;
+  background: color-mix(in srgb, var(--tint) 20%, transparent);
+  border: 1px solid rgba(255,255,255,.08);
+}
+.icon-chip img { width: 15px; height: 15px; border-radius: 3px; display: block; }
+.icon-chip.small { width: 20px; height: 20px; border-radius: 6px; }
+.icon-chip.small img { width: 12px; height: 12px; }
+.icon-chip.large { width: 52px; height: 52px; border-radius: 15px; }
+.icon-chip.large img { width: 32px; height: 32px; border-radius: 8px; }
+.icon-chip.folder { --tint: #9a9a9a; color: #e8e8e8; }
+.icon-chip svg { display: block; }
+.icon-letter { font-size: 11px; font-weight: 700; color: #f2f2f2; line-height: 1; }
+.icon-chip.large .icon-letter { font-size: 24px; }
+
+/* Sidebar */
+#sidebar {
+  width: var(--sidebar-w); flex: 0 0 var(--sidebar-w);
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px; border-radius: 18px;
+  background: var(--panel); border: 1px solid var(--border);
+}
+body.acrylic-on #sidebar, body.acrylic-on #topbar { background: rgba(14,14,14,.68); }
+body.acrylic-on #bookmarks-bar { background: rgba(14,14,14,.60); }
+#sidebar.collapsed { display: none; }
+#brand { display: flex; align-items: center; gap: 10px; padding: 2px 2px 6px; }
+.logo {
+  width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+  background: transparent;
+  border: none; flex: 0 0 auto; cursor: pointer; padding: 0; color: #fff;
+}
+body.mono .logo { background: transparent; color: #fff; }
+.logo:hover { background: rgba(255,255,255,.10); }
+.brand-spacer { flex: 1; height: 36px; }
+#collapse { width: 28px; height: 28px; border-radius: 8px; }
+#new-tab { padding: 10px; border-radius: 12px; font-weight: 600; background: #fff; color: #000; border-color: #fff; }
+#new-tab:hover { background: #d9d9d9; }
+.section { font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--faint); padding: 4px 4px 0; }
+#tabs, #bookmarks { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+/* scrollbar-gutter keeps the row width (and the close X) from shifting
+   left when the tab list grows tall enough to need a scrollbar. */
+#tabs { flex: 1; min-height: 60px; scrollbar-gutter: stable; }
+#bookmarks { max-height: 200px; }
+.tab, .bookmark {
+  display: flex; align-items: center; gap: 9px; padding: 6px 9px; border-radius: 11px;
+  cursor: pointer; border: 1px solid transparent; min-height: 36px;
+}
+/* Left tabs: fixed height and full width in every state (active, hover,
+   loading, muted) so rows and their close X never move on click. */
+#tabs .tab { flex: 0 0 auto; width: 100%; height: 36px; }
+.tab:hover, .bookmark:hover { background: var(--hover); }
+.tab.active { background: var(--active); border-color: var(--border); }
+.tab.pinned { min-height: 30px; padding: 4px 9px; background: rgba(255,255,255,.07); }
+#tabs .tab.pinned { height: 30px; }
+.tab.pinned.active { background: rgba(255,255,255,.18); }
+.pin-mark { font-size: 10px; color: var(--muted); flex: 0 0 auto; }
+/* min-width: 0 lets the title ellipsis instead of pushing the tab wider. */
+.tab .t, .bookmark .t { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+/* Close X: space is always reserved (opacity only), so it sits at the
+   same x whether visible or not. */
+.tab .x, .bookmark .x { width: 22px; height: 22px; border: none; background: transparent; border-radius: 6px; opacity: 0; flex: 0 0 22px; padding: 0; }
+.tab:hover .x, .tab.active .x, .bookmark:hover .x { opacity: .85; }
+.tab.loading .t::after { content: " …"; color: var(--muted); }
+.empty { font-size: 13px; color: var(--faint); padding: 4px; }
+#sidebar-foot { font-size: 11.5px; line-height: 1.5; color: var(--faint); padding-top: 4px; }
+
+/* Main */
+#main { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#topbar {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 16px;
+  background: var(--panel); border: 1px solid var(--border);
+}
+#topbar > button { width: 36px; height: 36px; border-radius: 11px; font-size: 16px; flex: 0 0 auto; }
+#star.on { color: #fff; background: var(--active); border-color: #555; }
+.win-controls { display: flex; gap: 6px; margin-left: 4px; }
+.win-controls button { width: 40px; height: 36px; border-radius: 10px; }
+#win-close:hover { background: #fff; color: #000; }
+
+/* Address + home search with ghost autocomplete (shared component) */
+.ac-wrap { position: relative; }
+#address-wrap {
+  flex: 1; min-width: 0; height: 38px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--panel2);
+}
+#address-wrap:focus-within { border-color: #fff; background: var(--panel3); }
+#address, #address-ghost {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: transparent;
+  padding: 0 14px; font-size: 14.5px; outline: none; border-radius: 12px;
+}
+.ac-ghost { color: var(--faint); pointer-events: none; }
+#address { color: #fff; }
+.ac-box {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 120; padding: 5px;
+  border-radius: 13px; background: #141414; border: 1px solid var(--border);
+  text-align: left;
+}
+.ac-item { display: flex; align-items: center; gap: 9px; padding: 6px 9px; border-radius: 8px; cursor: pointer; font-size: 13.5px; }
+.ac-item:hover, .ac-item.sel { background: var(--active); }
+.ac-main { font-weight: 600; white-space: nowrap; color: #fff; }
+.ac-sub { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+
+/* Compact bookmarks bar */
+#bookmarks-bar {
+  display: flex; align-items: center; gap: 2px; height: 32px; padding: 2px 8px;
+  border-radius: 11px; background: #0c0c0c;
+  border: 1px solid var(--border-soft); overflow: hidden; white-space: nowrap;
+}
+.bar-item {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 7px 0 4px;
+  border-radius: 8px; cursor: pointer; font-size: 12px; max-width: 160px; flex: 0 1 auto; color: #eee;
+}
+.bar-item:hover { background: var(--hover); }
+.bar-item > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-empty { font-size: 12px; color: var(--faint); padding: 0 4px; }
+#bar-overflow { margin-left: auto; height: 24px; width: 28px; border: none; background: transparent; flex: 0 0 auto; }
+
+#content {
+  flex: 1; position: relative; border-radius: 18px; overflow: hidden;
+  background: #0a0a0a; border: 1px solid var(--border-soft);
+}
+#status { height: 18px; font-size: 12px; color: var(--muted); padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Home / new tab */
+#home {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+  padding: 9vh 40px 30px; overflow-y: auto;
+  background: #0a0a0a;
+}
+body.acrylic-on #home { background: rgba(10,10,10,.55); }
+#home h1 { font-size: 64px; font-weight: 750; letter-spacing: -1px; color: #fff; }
+.tagline { color: var(--muted); margin: 6px 0 30px; font-size: 16px; }
+#home-search-wrap {
+  width: min(640px, 90%); height: 54px; border-radius: 16px; z-index: 30;
+  border: 1px solid var(--border); background: var(--panel2);
+}
+#home-search-wrap:focus-within { border-color: #fff; background: var(--panel3); }
+#home-search, #home-ghost {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: transparent;
+  padding: 0 20px; font-size: 16.5px; outline: none; border-radius: 16px;
+}
+#home-search { color: #fff; }
+#tiles { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 34px; max-width: 760px; }
+.tile {
+  width: 104px; padding: 16px 8px 12px; border-radius: 16px; text-align: center; cursor: pointer;
+  background: var(--panel); border: 1px solid var(--border-soft);
+  display: flex; flex-direction: column; align-items: center;
+}
+.tile:hover { background: var(--panel3); border-color: var(--border); }
+.tile div { margin-top: 9px; font-size: 13px; color: #eee; }
+#recent-wrap { width: min(640px, 90%); margin-top: 36px; }
+.recent-item { display: flex; gap: 9px; align-items: center; padding: 6px 10px; border-radius: 11px; cursor: pointer; font-size: 13.5px; }
+.recent-item:hover { background: var(--hover); }
+.recent-item > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-item small { color: var(--faint); margin-left: auto; }
+
+/* Context menu + modal */
+#menu {
+  position: fixed; z-index: 130; min-width: 260px; max-width: 340px; padding: 5px;
+  border-radius: 13px; background: #141414;
+  border: 1px solid var(--border);
+}
+.menu-item { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 8px; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-item:hover { background: var(--active); }
+.menu-item.disabled { opacity: .4; pointer-events: none; }
+.menu-item.danger { color: #fff; font-weight: 600; }
+.menu-item .arrow { margin-left: auto; color: var(--muted); }
+.menu-sep { height: 1px; background: var(--border-soft); margin: 5px 8px; }
+#modal { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; background: rgba(0,0,0,.6); }
+.modal-card {
+  width: min(400px, 92vw); padding: 20px; border-radius: 16px;
+  background: #141414; border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 8px;
+}
+#modal-title { font-size: 16px; font-weight: 650; margin-bottom: 4px; }
+.modal-card label { font-size: 12px; color: var(--muted); }
+.modal-card input {
+  height: 38px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--panel2); color: #fff; padding: 0 12px; font-size: 14px; outline: none;
+}
+.modal-card input:focus { border-color: #fff; }
+.modal-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.modal-buttons button { padding: 8px 18px; }
+.modal-buttons .primary { background: var(--accent1); border-color: var(--border); font-weight: 600; color: #fff; }
+body.mono .modal-buttons .primary { color: #000; }
+
+#overlay-dim {
+  position: fixed; left: 50%; top: 58%; transform: translate(-50%,-50%); z-index: 80;
+  padding: 10px 18px; border-radius: 999px; pointer-events: none;
+  background: rgba(16,16,16,.92); border: 1px solid var(--border);
+  color: var(--muted); font-size: 13px;
+}
+
+/* Settings */
+#settings {
+  position: absolute; inset: 0; z-index: 90; overflow-y: auto; padding: 34px 42px;
+  background: #0a0a0a;
+}
+body.acrylic-on #settings { background: rgba(10,10,10,.55); }
+.settings-head { display: flex; align-items: center; justify-content: space-between; max-width: 760px; margin: 0 auto 10px; }
+.settings-head h2 { font-size: 30px; letter-spacing: -.5px; }
+#settings-close { width: 36px; height: 36px; border-radius: 10px; }
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  max-width: 760px; margin: 0 auto; padding: 16px 4px; border-bottom: 1px solid var(--border-soft);
+}
+.setting-name { font-size: 15px; font-weight: 620; }
+.setting-desc { font-size: 12.5px; color: var(--muted); margin-top: 3px; max-width: 520px; line-height: 1.45; }
+.toggle { width: 52px; height: 30px; border-radius: 999px; position: relative; flex: 0 0 auto; background: #2a2a2a; border-color: var(--border); }
+.toggle span { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #bdbdbd; }
+.toggle.on { background: #fff; }
+.toggle.on span { left: 25px; background: #000; }
+#set-sidebar { width: 190px; accent-color: #fff; }
+#set-engine { height: 36px; border-radius: 10px; background: var(--panel2); color: #fff; border: 1px solid var(--border); padding: 0 10px; }
+#set-accent { display: flex; gap: 8px; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); }
+.swatch.on { border-color: #fff; outline: 2px solid #fff; outline-offset: 2px; }
+.danger-btn { padding: 8px 18px; color: #fff; border-color: #555; }
+.danger-btn:hover { background: #fff; color: #000; }
+.settings-about { max-width: 760px; margin: 22px auto 0; font-size: 12.5px; color: var(--faint); }
+
+
+/* Whole-browser site colour (v0.7): a flat wash of the website's colour
+   mixed into every panel, so sidebar, topbar, bookmarks bar and home all
+   share one seamless atmosphere with the active tab's gradient. Flat
+   color-mix only, no large-area gradients: v0.4 full-window gradients
+   repainted over acrylic while dragging and lagged on Windows 10. A flat
+   tint costs the same to paint as the flat black it replaces. */
+body.site-tinted { background: color-mix(in srgb, rgb(var(--site-rgb)) 8%, #070707); }
+body.site-tinted.acrylic-on { background: color-mix(in srgb, rgb(var(--site-rgb)) 16%, rgba(8,8,8,.55)); }
+body.site-tinted #sidebar, body.site-tinted #topbar {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 14%, var(--panel));
+  border-color: color-mix(in srgb, rgb(var(--site-rgb)) 32%, var(--border));
+}
+body.site-tinted.acrylic-on #sidebar, body.site-tinted.acrylic-on #topbar {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 20%, rgba(14,14,14,.68));
+}
+body.site-tinted #bookmarks-bar {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 11%, #0c0c0c);
+  border-color: color-mix(in srgb, rgb(var(--site-rgb)) 26%, var(--border-soft));
+}
+body.site-tinted.acrylic-on #bookmarks-bar {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 16%, rgba(14,14,14,.60));
+}
+body.site-tinted #content { border-color: color-mix(in srgb, rgb(var(--site-rgb)) 30%, var(--border-soft)); }
+body.site-tinted #home, body.site-tinted #settings {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 8%, #0a0a0a);
+}
+body.site-tinted.acrylic-on #home, body.site-tinted.acrylic-on #settings {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 14%, rgba(10,10,10,.55));
+}
+body.site-tinted #address-wrap, body.site-tinted #home-search-wrap {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 10%, var(--panel2));
+}
+body.site-tinted .tile { background: color-mix(in srgb, rgb(var(--site-rgb)) 9%, var(--panel)); }
+body.site-tinted .ac-box, body.site-tinted #menu {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 10%, #141414);
+  border-color: color-mix(in srgb, rgb(var(--site-rgb)) 28%, var(--border));
+}
+/* Small gradient accents only (sidebar header + topbar edge): cheap
+   because the painted area is tiny, unlike a full-window gradient. */
+body.site-tinted #brand {
+  background: linear-gradient(90deg, rgb(var(--site-rgb) / .20), transparent 78%);
+  border-radius: 12px;
+}
+body.site-tinted #topbar { border-top-color: rgb(var(--site-rgb) / .55); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }
+
+/* v0.8 data + extensions settings: flat colours only, drag-safe */
+.settings-section {
+  max-width: 760px; margin: 26px auto 0; padding: 0 4px;
+  font-size: 13px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.btn-col { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+.data-btn { padding: 8px 16px; color: #fff; border: 1px solid #555; border-radius: 10px; background: #161616; white-space: nowrap; }
+.data-btn:hover { background: #fff; color: #000; }
+.data-btn:disabled { opacity: .45; }
+.path-input { margin-top: 8px; width: 100%; max-width: 520px; box-sizing: border-box; padding: 8px 10px; color: #fff; background: #101010; border: 1px solid #555; border-radius: 10px; font-size: 13px; }
+.path-input:focus { border-color: #fff; outline: none; }
+.setting-status { font-size: 12.5px; color: #fff; margin-top: 6px; line-height: 1.45; max-width: 520px; }
+#ext-list { margin-top: 10px; max-width: 560px; }
+.ext-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 9px 2px; border-top: 1px solid var(--border-soft);
+}
+.ext-name { font-size: 14px; font-weight: 600; }
+.ext-meta { font-size: 11.5px; color: var(--muted); margin-top: 1px; word-break: break-all; }
+#fill-login { display: inline-flex; align-items: center; justify-content: center; }
+
+/* v0.9 extension puzzle menu: flat colours only, drag-safe */
+#ext-btn { display: inline-flex; align-items: center; justify-content: center; }
+.menu-item.indent { padding-left: 38px; }
+.menu-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-sub { margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.ext-controls { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.ext-open-btn { padding: 6px 12px; font-size: 12.5px; }
+
+/* v1.0 top tabs + drag and drop: flat colours, tiny gradient only on the
+   active tab (inline) and strip header, same paint rules as before. */
+#tabstrip { display: none; }
+body.tabs-top #sidebar { display: none; }
+body.tabs-top #tabstrip {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+  border-radius: 16px; background: var(--panel); border: 1px solid var(--border);
+}
+body.acrylic-on #tabstrip { background: rgba(14,14,14,.68); }
+body.site-tinted #tabstrip {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 14%, var(--panel));
+  border-color: color-mix(in srgb, rgb(var(--site-rgb)) 32%, var(--border));
+  border-top-color: rgb(var(--site-rgb) / .55);
+}
+body.site-tinted.acrylic-on #tabstrip { background: color-mix(in srgb, rgb(var(--site-rgb)) 20%, rgba(14,14,14,.68)); }
+#top-tabs {
+  position: relative; /* offsetLeft of tabs is in strip scroll coords */
+  display: flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0;
+  width: max-content; max-width: 100%;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 1px;
+}
+#top-tabs::-webkit-scrollbar { display: none; }
+/* Top tabs are all exactly 200px wide (active or not, any title length),
+   so the close X of every tab sits at a predictable place and closing
+   one tab drops the next tab's X under the same mouse position.
+   They only shrink, all equally, once the strip runs out of room;
+   below 44px the strip scrolls instead. No flex-grow, no width
+   transition, same padding/border in every state: nothing moves
+   when a tab is clicked, opened or finishes loading. */
+.tab.top-tab {
+  flex: 0 1 200px; width: 200px; min-width: 44px; max-width: 200px;
+  height: 36px; min-height: 36px;
+  padding: 5px 7px 5px 9px; border-radius: 12px; gap: 7px;
+  background: rgba(255,255,255,.045); border: 1px solid transparent;
+}
+.tab.top-tab:hover { background: var(--hover); }
+.tab.top-tab.active { background: var(--active); border-color: var(--border); }
+.tab.top-tab.pinned { flex: 0 0 42px; width: 42px; min-width: 42px; max-width: 42px; justify-content: center; padding: 5px; }
+.tab.top-tab .t { font-size: 13px; }
+.tab.top-tab .x { width: 20px; height: 20px; flex: 0 0 20px; }
+#new-tab-top {
+  width: 34px; height: 34px; border-radius: 11px; font-size: 19px; line-height: 1;
+  flex: 0 0 auto; background: transparent; border-color: transparent; color: #fff;
+}
+#new-tab-top:hover { background: var(--active); border-color: var(--border); }
+.tabstrip-spacer { flex: 1; height: 36px; min-width: 24px; }
+#set-tabs-position { height: 36px; border-radius: 10px; background: var(--panel2); color: #fff; border: 1px solid var(--border); padding: 0 10px; }
+
+/* Pointer drag and drop (v1.0.1): ghost chip follows the pointer,
+   thin white/site insertion line, folder highlight. No shadows or
+   filters, paint stays cheap over acrylic. Native image drag is off
+   so favicons can never start an HTML5 drag instead. */
+img { -webkit-user-drag: none; user-select: none; }
+.bar-item, .bookmark, .tab, .menu-item[data-node-id] { touch-action: none; }
+body.pointer-dragging, body.pointer-dragging * { cursor: grabbing !important; user-select: none !important; }
+.dragging { opacity: .55; }
+.drag-ghost {
+  position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none;
+  display: flex; align-items: center; gap: 7px;
+  max-width: 240px; padding: 6px 10px 6px 7px; border-radius: 10px;
+  background: #111111; color: #ffffff; border: 1px solid #ffffff;
+  font-size: 13px; line-height: 1.2; will-change: transform;
+}
+.drag-ghost-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-item, .bookmark, .tab, .menu-item { position: relative; }
+.drop-into { outline: 1.5px solid #fff; outline-offset: -1.5px; background: var(--active) !important; }
+body.site-tinted .drop-into { outline-color: rgb(var(--site-rgb)); }
+.drop-before::before, .drop-after::after {
+  content: ""; position: absolute; background: #fff; border-radius: 2px; z-index: 5; pointer-events: none;
+}
+body.site-tinted .drop-before::before, body.site-tinted .drop-after::after { background: rgb(var(--site-rgb)); }
+/* vertical lists (sidebar, dropdowns, left tabs) */
+.bookmark.drop-before::before, .menu-item.drop-before::before, #tabs .tab.drop-before::before {
+  left: 4px; right: 4px; top: -3px; height: 2.5px;
+}
+.bookmark.drop-after::after, .menu-item.drop-after::after, #tabs .tab.drop-after::after {
+  left: 4px; right: 4px; bottom: -3px; height: 2.5px;
+}
+/* horizontal lists (bookmarks bar, top tabs) */
+.bar-item.drop-before::before, .tab.top-tab.drop-before::before {
+  top: 3px; bottom: 3px; left: -3.5px; width: 2.5px;
+}
+.bar-item.drop-after::after, .tab.top-tab.drop-after::after {
+  top: 3px; bottom: 3px; right: -3.5px; width: 2.5px;
+}
+#bookmarks-bar.drop-into, #bookmarks.drop-into, #menu.drop-into { outline-offset: -2px; }
+
+/* v1.0.4 changelog + credits at the bottom of Settings: flat,
+   monochrome, small. Site tint only recolours the panel/border. */
+.changelog-head { margin-top: 30px; }
+.changelog {
+  max-width: 760px; margin: 10px auto 0; padding: 6px 14px;
+  max-height: 248px; overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--border-soft);
+  border-radius: 14px;
+}
+body.site-tinted .changelog {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 9%, var(--panel));
+  border-color: color-mix(in srgb, rgb(var(--site-rgb)) 26%, var(--border-soft));
+}
+.changelog-row {
+  display: grid; grid-template-columns: 58px 92px 1fr; gap: 12px;
+  align-items: baseline; padding: 7px 0;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 12.5px; line-height: 1.4;
+}
+.changelog-row:last-child { border-bottom: none; }
+.changelog-ver { font-weight: 700; color: #fff; white-space: nowrap; }
+.changelog-date { color: var(--faint); white-space: nowrap; }
+.changelog-text { color: var(--muted); }
+.credits {
+  max-width: 760px; margin: 20px auto 6px;
+  display: flex; align-items: center; justify-content: center; gap: 11px;
+  text-align: left;
+}
+.credits-icon { flex: 0 0 auto; border-radius: 9px; }
+.credits-main { font-size: 13.5px; font-weight: 650; color: #fff; line-height: 1.25; }
+.credits-sub { font-size: 11.5px; color: var(--faint); line-height: 1.25; }
+
+/* v1.0.5 download manager: flat colours, tiny badge pulse only */
+#dl-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+#dl-badge {
+  position: absolute; top: 5px; right: 5px; width: 8px; height: 8px;
+  border-radius: 50%; background: #fff; border: 1px solid #000;
+}
+#dl-badge.active { animation: dl-pulse 1s ease-in-out infinite; }
+@keyframes dl-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+#downloads-panel {
+  position: fixed; z-index: 130; width: 360px; max-width: calc(100vw - 8px);
+  padding: 10px; border-radius: 13px; background: #141414;
+  border: 1px solid var(--border);
+}
+body.site-tinted #downloads-panel {
+  background: color-mix(in srgb, rgb(var(--site-rgb)) 10%, #141414);
+  border-color: color-mix(in srgb, rgb(var(--site-rgb)) 28%, var(--border));
+}
+.dl-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; font-weight: 700; padding: 2px 4px 8px;
+}
+#dl-clear { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+#dl-list { max-height: 380px; overflow-y: auto; }
+.dl-row { padding: 8px 4px; border-top: 1px solid var(--border-soft); }
+.dl-name { font-size: 13.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.dl-actions { display: flex; gap: 8px; margin-top: 7px; }
+.dl-actions button { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
+.dl-actions button:disabled { opacity: .4; }
+.dl-empty { font-size: 13px; color: var(--muted); padding: 10px 4px; line-height: 1.45; }
+.dl-foot { font-size: 11.5px; color: var(--faint); padding: 8px 4px 2px; }
