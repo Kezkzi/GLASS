@@ -376,3 +376,211 @@ over, import them in Settings on the new PC.
   4. Download the installer from the release and run it over the old
      Glass. Bookmarks, shortcuts, settings, session and passwords
      on that PC survive.
+
+## v1.1.1
+
+Small fix batch after testing v1.1.0.
+
+- Back, forward and reload are now thick SVG arrows with round
+  caps and rounder, less pointy heads, matching the other bold
+  toolbar icons.
+- Show in folder fixed: it opened the Documents folder instead
+  of the download folder. Cause: the Explorer /select argument
+  was quoted as one piece, which Explorer cannot parse for paths
+  with spaces. Glass now passes /select,"path" exactly, so the
+  real folder opens with the downloaded file selected.
+- This release is also the first updater test: publish it on
+  GitHub, then in the installed v1.1.0 open Settings and use
+  Check now at the top. It should offer v1.1.1 and install it
+  over v1.1.0 without a manual reinstall.
+
+## v1.1.0
+
+Batch 1 of the collected list (packages 1 to 3). Vault/password
+manager and tab tear-out are v1.2, not in this build.
+
+- Traffic light window controls: yellow minimize, green maximize,
+  red close, symbols on hover. Bolder toolbar icons and a bold,
+  full-width Settings design with prettier extension rows (icon,
+  name, version, toggle, Open panel; IDs and permissions behind
+  Details).
+- Very quick tab animations (about 120 ms, fade/slide only, fixed
+  tab sizes unchanged) and fast tab clicks always register now:
+  tabs activate on pointerdown, so a re-render mid-click cannot
+  eat the click. Drag reorder still works after 5 px.
+- Menus no longer black out the page: Glass snapshots the page and
+  shows it dimmed behind the menu. The old "Page paused" pill and
+  the bottom status bar are gone; messages are a small toast at
+  the bottom left for about 10 seconds, then fade out. The same
+  snapshot covers the taskbar-restore repaint, so no black flash.
+- Startup restore overlap fixed: only the active tab webview is
+  ever visible, however many restored tabs load in the background.
+- Real fullscreen: YouTube and other HTML5 fullscreen fills the
+  whole screen, Glass UI hides, Esc exits back to the old window.
+- History Ctrl+H and Downloads Ctrl+J open as tabs, also while a
+  website has focus. History is searchable with per-entry delete.
+  Downloads have pause, resume, cancel and a bold progress bar
+  with percent, speed and time left when the total size is known.
+- Zoom like Chrome: Ctrl+Plus, Ctrl+Minus, Ctrl+0, Ctrl+mouse
+  wheel, per-site zoom remembered, default zoom in Settings,
+  zoom indicator in the toolbar (click resets).
+- Language: UI in English (standard) or Deutsch, toggle in
+  Settings. Page translation via the translate button top right,
+  to English or German, using the free MyMemory service
+  (api.mymemory.translated.net, no key, no paid API). Free quota
+  and quality vary, very long pages are capped, and Show original
+  restores the page text without reload. If the service fails,
+  the page stays unchanged and Glass says so.
+- Built-in updater at the top of Settings: current version,
+  Check now, and one-click install when a newer release exists
+  on github.com/Kezkzi/GLASS. It downloads the release installer,
+  installs over the current version and restarts; tabs, bookmarks,
+  settings and the password vault stay. Glass also checks quietly
+  a few seconds after startup and toasts when an update exists.
+  This v1.1.0 install itself is still manual, every version after
+  it can update itself.
+
+## v1.3.0
+
+- Error log for every major function. Open it with the Settings
+  button (Error log section) or type glass://log in the address
+  bar. It opens as a tab with timestamped entries by category:
+  startup, session, tabs, tear-out/pop-in, downloads, updater,
+  vault/passwords, extensions, fullscreen, zoom, translate,
+  hotkeys, JS errors and Rust command failures. Category filter,
+  text search, auto-refresh every 3 seconds while open, Copy log
+  (header with Glass version, OS, device name, window and user
+  agent, plus the old reattach-debug.log merged in) and Clear.
+- The log persists in the Glass app data folder as error-log.txt,
+  capped at 512 KiB with rotation keeping the newest half, so it
+  survives restarts and updates on every device. If anything goes
+  wrong on any PC, open the log there, copy it and send it.
+- Privacy: redaction runs in the UI and again in Rust. Password,
+  token, secret and similar values, bearer tokens, URL credentials
+  and query strings are stripped, email local parts are masked,
+  and vault logging records hosts and entry counts only, never
+  usernames or passwords. The device name in the header identifies
+  which PC the log came from.
+
+## v1.2.6
+
+- Pop-in duplication fixed, from Brian's reattach-debug.log.
+  Every pop-in logged "reattach:main tabs=2" and no
+  close_glass_window line followed: the source window held one
+  tab when the move started (allow_new=false), but a second copy
+  of the moved tab appeared there during the move, so removing
+  the original never brought the count to zero, the empty-window
+  close never triggered, and windows/tabs multiplied. The source
+  now removes the moved tab plus any same-url copy that was not
+  there before the move (pre-existing duplicate tabs stay), closes
+  their child webviews, renders, logs the count after removal,
+  and closes itself when empty. A window also ignores its own
+  tab-reattach event and duplicate deliveries of the same move.
+
+## v1.2.5
+
+- Empty popped-out windows now disappear after pop-in. In
+  v1.2.4 the tab popped back into the main window but the empty
+  source window stayed open, so empty windows multiplied. The
+  empty window is now destroyed from Rust through the Glass
+  window registry (get_webview_window, with get_window as
+  fallback), its saved session key is cleared so the tab cannot
+  resurrect as an orphan, and its registry entry is removed.
+  The main window is never auto-closed. If Rust cannot resolve
+  the window, the UI falls back to closing it itself and the
+  reattach debug log records which path ran.
+
+## v1.2.4
+
+- Pop-in fixed: Brian's reattach-debug.log showed Tauri window
+  enumeration returning an empty list on every move
+  (windows=[] bounds=[]), so pop-in never found a target window
+  even though main and the popped-out window were both open.
+  Glass now keeps its own registry of window labels: main is
+  registered at startup, each popped-out window when it opens,
+  and removed when it closes. Bounds, focus and the Move tab to
+  other window menu resolve through that registry
+  (get_webview_window, with get_window as fallback). Dragging a
+  tab out of a popped-out window pops it back into the main
+  window. The debug log now records the registry contents.
+
+## v1.2.3
+
+- CMD window fix: the updater check (curl.exe), folder picker
+  (PowerShell), Explorer reveal and the update installer now run
+  with CREATE_NO_WINDOW, so no console window flashes up and
+  steals focus mid-drag. The quiet startup update check also
+  waits while a drag is active. Focus loss during a tab drag no
+  longer cancels or drops it immediately.
+- Pop-in simplified: dragging a tab out of a popped-out window
+  always reattaches it to the other Glass window (main first),
+  even when the windows overlap. From the main window, dropping
+  over or near another Glass window, or outside the main window
+  while another exists, reattaches there; dropping inside the
+  main window still tears out to a new window. Right-click, Move
+  tab to other window remains the no-drag fallback.
+- Diagnostics: every move writes to reattach-debug.log in the
+  Glass app data folder (source, cursor, window bounds, target
+  picked, emit result). If pop-in still fails, send that file.
+
+## v1.2.2
+
+- Reattach fix: dragging a tab from a popped-out window back onto
+  the other Glass window works in any direction (up, sideways,
+  down), in Top and Left tab modes. Tab drags now use pointer
+  capture so the release over the other window is seen, and Rust
+  checks which Glass window is actually on top under the cursor
+  instead of guessing from overlapping bounds. Right-click a tab
+  and choose Move tab to other window as a no-drag fallback. A
+  drop that cannot reattach says why in a toast instead of doing
+  nothing silently.
+
+## v1.2.1
+
+- Automatic autofill popup: opening a site with a login form and a
+  saved password pops the account picker out by itself, no key
+  button click needed. One click fills, Dismiss silences it for
+  that page, filling is never silent. If a master password locks
+  the vault, the popup offers Unlock and fill instead.
+- Tab tear-out fixes: plain home tabs tear out into a new window
+  too (menu and drag), and repeat tear-out/reattach is guarded
+  against double moves, label reuse and closing-window races.
+
+## v1.2.0
+
+- Password manager: the key button top right opens the manager
+  (list, search, add manually, edit, delete, copy username or
+  password, show/hide, fill). Logging in on a site offers to save
+  the login (Save / Never for this site / Dismiss), never silently.
+  On return visits with a login form, Glass offers an account
+  picker; filling is always one explicit click, never automatic.
+  Storage is the existing DPAPI-encrypted vault; Chrome CSV
+  import/export use the same vault.
+- Optional master password (Settings, Passwords section): the
+  vault is additionally encrypted with a key derived from the
+  master password (Argon2id + AES-256-GCM) inside the DPAPI
+  layer. Unlock prompt on startup, auto-lock after 5/15/30/60
+  minutes or never, Lock now button. Showing, copying or
+  exporting a password asks for the master password again;
+  export also still requires typing EXPORT. There is no recovery
+  if the master password is forgotten.
+- Honest limits: Windows Hello / PIN confirmation is not
+  available inside Glass (Tauri/WebView2 has no Hello prompt), so
+  the master password is the confirmation. Malware running as
+  you while the vault is unlocked can still read memory or record
+  keys. The master password stops stolen vault files and other
+  Windows users, it is not invincible.
+- Tab tear-out: drag a tab far out of its strip (down from the top
+  strip, or right past the sidebar) and release to pop it into a
+  new Glass window; drag it onto another Glass window to reattach
+  it there. The tab menu also has "Move tab to new window". Each
+  window has its own tab strip and session; tabs from tear-out
+  windows come back into the main window on the next start. The
+  page reloads when a tab moves windows (live webview moves are
+  not possible in Tauri). Works in Left and Top tab modes.
+- Full German interface: Settings, menus, toasts, downloads,
+  password manager and buttons all follow the language toggle.
+- Updater numbers fixed: when the installed version is the same
+  or newer than the newest GitHub release, Settings says up to
+  date with the installed version and never shows an older
+  release number as latest.
